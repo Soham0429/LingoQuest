@@ -1,0 +1,9 @@
+fastapi==0.115.8
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+faster-whisper==1.1.1
+TTS==0.22.0
+requests==2.32.3
+streamlit==1.42.0
+soundfile==0.13.1
+numpy==1.26.4
