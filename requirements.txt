@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+streamlit
+requests
+python-multipart
+faster-whisper
+TTS
+pydantic
+language-tool-python
