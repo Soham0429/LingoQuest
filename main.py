@@ -156,6 +156,7 @@ def process_turn(
             transcript,
             pronunciation=stt_result.get("pronunciation"),
             fluency_timing=stt_result.get("fluency_timing"),
+            previous_cefr=str(session.get("cefr_level", "A2")),
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Language analysis failed: {exc}") from exc

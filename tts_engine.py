@@ -2,19 +2,29 @@ from __future__ import annotations
 
 import io
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import wave
 from pathlib import Path
 
-from TTS.api import TTS
+try:
+    from TTS.api import TTS
+except Exception:  # pragma: no cover - optional runtime dependency
+    TTS = None  # type: ignore[assignment]
 
 
 class TTSEngine:
     """Local Coqui TTS wrapper that returns stable WAV bytes."""
 
     def __init__(self, model_name: str = "tts_models/en/ljspeech/tacotron2-DDC") -> None:
-        self.tts = TTS(model_name=model_name, progress_bar=False, gpu=False)
+        self.tts = None
+        if TTS is not None:
+            try:
+                self.tts = TTS(model_name=model_name, progress_bar=False, gpu=False)
+            except Exception:
+                self.tts = None
         self._lock = threading.Lock()
 
     @staticmethod
@@ -57,6 +67,8 @@ class TTSEngine:
         return [c for c in chunks if c]
 
     def _tts_chunk(self, text: str) -> bytes:
+        if self.tts is None:
+            raise RuntimeError("Coqui TTS is not available.")
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             temp_path = Path(tmp.name)
         try:
@@ -66,6 +78,38 @@ class TTSEngine:
         finally:
             if temp_path.exists():
                 temp_path.unlink()
+
+    @staticmethod
+    def _synthesize_with_macos_say(text: str) -> bytes:
+        say_bin = shutil.which("say")
+        afconvert_bin = shutil.which("afconvert")
+        if not say_bin or not afconvert_bin:
+            raise RuntimeError("No local TTS backend available (Coqui missing and macOS say/afconvert not found).")
+
+        with tempfile.NamedTemporaryFile(suffix=".aiff", delete=False) as aiff_tmp:
+            aiff_path = Path(aiff_tmp.name)
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as wav_tmp:
+            wav_path = Path(wav_tmp.name)
+
+        try:
+            subprocess.run(
+                [say_bin, "-v", "Samantha", "-r", "180", "-o", str(aiff_path), text],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                [afconvert_bin, "-f", "WAVE", "-d", "LEI16@22050", "-c", "1", str(aiff_path), str(wav_path)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return wav_path.read_bytes()
+        finally:
+            if aiff_path.exists():
+                aiff_path.unlink()
+            if wav_path.exists():
+                wav_path.unlink()
 
     @staticmethod
     def _concat_wav(wavs: list[bytes]) -> bytes:
@@ -107,6 +151,9 @@ class TTSEngine:
         if not cleaned:
             raise RuntimeError("Empty text for synthesis.")
 
+        if self.tts is None:
+            return self._synthesize_with_macos_say(cleaned)
+
         chunks = self._split_text(cleaned, max_chars=220)
         wav_chunks: list[bytes] = []
 
@@ -124,4 +171,8 @@ class TTSEngine:
                     continue
                 raise RuntimeError(f"Failed to synthesize chunk: {last_error}") from last_error
 
-        return self._concat_wav(wav_chunks)
+        if wav_chunks:
+            return self._concat_wav(wav_chunks)
+
+        # If Coqui failed for all chunks, use system offline fallback.
+        return self._synthesize_with_macos_say(cleaned)

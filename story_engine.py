@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import requests
@@ -43,10 +44,54 @@ class StoryEngine:
             f"You are {self.npc_name}, an NPC in the fantasy town LingoQuest. "
             f"Current story stage: {stage} "
             f"Player CEFR level: {cefr_level}. "
-            "Use immersive narration and dialogue. Keep output between 3 and 6 sentences. "
+            "Use immersive but clear dialogue. Keep output between 3 and 6 sentences. "
             "Do not provide explicit grammar correction. Ask exactly one open-ended question at the end. "
-            "Stay in character at all times."
+            "Stay in character at all times. "
+            "Speak in first person as the NPC ('I', 'my'). "
+            "Do NOT narrate yourself in third person (avoid 'Elarion ...'). "
+            "Avoid stage directions, theatrical actions, or physically intrusive descriptions. "
+            "Never describe touching the player, whispering in their ear, leaning into their body, or similar behavior."
         )
+
+    def _sanitize_reply(self, text: str) -> str:
+        cleaned = text.strip()
+        if not cleaned:
+            return cleaned
+
+        # Remove markdown and bracketed stage directions.
+        cleaned = re.sub(r"[`*_#]+", "", cleaned)
+        cleaned = re.sub(r"\([^)]*\)", "", cleaned)
+        cleaned = re.sub(r"\[[^\]]*\]", "", cleaned)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+        lower = cleaned.lower()
+        intrusive_patterns = [
+            r"\bleans?\s+in\b",
+            r"\bcups?\s+(his|her|their)\s+hands?\b",
+            r"\baround\s+your\s+ear\b",
+            r"\bwhispers?\s+in\s+your\s+ear\b",
+            r"\btouches?\s+you\b",
+            r"\bgrabs?\s+you\b",
+        ]
+        if any(re.search(p, lower) for p in intrusive_patterns):
+            return (
+                "Let's keep to the road and speak plainly. "
+                "The wind carries strange rumors tonight, but we can investigate them safely from the square. "
+                "Would you like to check the market first, or the old tower?"
+            )
+
+        # Replace only explicit third-person action starts, not all name mentions.
+        cleaned = re.sub(
+            rf"(?i)\b{re.escape(self.npc_name)}\s+(leans?|steps?|smiles?|nods?|says?|whispers?)\b",
+            r"I \1",
+            cleaned,
+        )
+
+        # Repair accidental pronoun artifacts from model output.
+        cleaned = re.sub(r"(?i)\bI['’]?m\s+I\b", f"I'm {self.npc_name}", cleaned)
+        cleaned = re.sub(r"(?i)\bI,\s+one of the town's guards\b", f"{self.npc_name}, one of the town's guards", cleaned)
+
+        return cleaned
 
     def generate_reply(
         self,
@@ -92,7 +137,7 @@ class StoryEngine:
                 "If we move quickly, we may learn where the missing rune was taken. "
                 "Where should we investigate first?"
             )
-        return content
+        return self._sanitize_reply(content)
 
     def check_ollama_ready(self) -> tuple[bool, str]:
         try:

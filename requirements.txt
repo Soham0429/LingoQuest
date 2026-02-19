@@ -7,3 +7,4 @@ faster-whisper
 TTS
 pydantic
 language-tool-python
+Pillow
