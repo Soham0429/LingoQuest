@@ -1,11 +1,11 @@
-# LingoQuest
+# Conversational Language learning AI agent
 
-LingoQuest is a fully local, speech-based AI language learning adventure game. You speak into your microphone, the app transcribes and analyzes your speech offline, then an in-character NPC (Nyra) responds in a fantasy storyline set in the town of **LingoQuest**.
+Conversational Language learning AI agent is a fully local, speech-based AI language learning adventure game. You speak into your microphone, the app transcribes and analyzes your speech offline, then an in-character NPC (Nyra) responds in a fantasy storyline set in the town of **Conversational Language learning AI agent**.
 
 ## 1) Folder Structure
 
 ```text
-LingoQuest/
+Conversational Language learning AI agent/
 ├── main.py                # FastAPI backend (orchestration API)
 ├── story_engine.py        # Ollama NPC storytelling module
 ├── grammar_analyzer.py    # Grammar/fluency/CEFR/vocab/pronunciation analysis
@@ -15,7 +15,7 @@ LingoQuest/
 ├── streamlit_app.py       # Streamlit frontend UI
 ├── requirements.txt       # Python dependencies
 ├── generated_audio/       # Auto-created folder for TTS wav files
-└── lingoquest_memory.json # Auto-created JSON memory store
+└── Conversational Language learning AI agent_memory.json # Auto-created JSON memory store
 ```
 
 ## 2) Architecture Overview
@@ -65,7 +65,7 @@ Optional quick test:
 curl http://localhost:11434/api/chat -d '{
   "model": "llama3.1:8b",
   "stream": false,
-  "messages": [{"role":"user","content":"Hello from LingoQuest"}]
+  "messages": [{"role":"user","content":"Hello from Conversational Language learning AI agent"}]
 }'
 ```
 
@@ -123,7 +123,7 @@ Open your browser at:
 ### NPC Story Engine System Prompt
 
 ```text
-You are Nyra, a friendly yet mysterious guide in the fantasy town of LingoQuest.
+You are Nyra, a friendly yet mysterious guide in the fantasy town of Conversational Language learning AI agent.
 The user is a traveler learning the local language.
 Stay in character at all times.
 Progress the story gradually and reference prior events when possible.
@@ -150,7 +150,7 @@ Do not role-play. Do not include markdown.
 
 ## 8) Session Memory Design (JSON)
 
-Memory is persisted in `lingoquest_memory.json`:
+Memory is persisted in `Conversational Language learning AI agent_memory.json`:
 
 - `sessions`: keyed session metadata including creation time and CEFR
 - `messages`: keyed per-session ordered user/NPC history
